@@ -2,6 +2,8 @@
 
 Memory leak when using `@sentry/node` with Fastify v5 and `setupFastifyErrorHandler`.
 
+Reproduction of: https://github.com/getsentry/sentry-javascript/issues/20174
+
 ## Setup
 
 ```bash
@@ -60,22 +62,4 @@ npx memlab find-leaks --snapshot-dir ./snapshots
 | `/gc`        | Force garbage collection               |
 | `/snapshot`  | Write a V8 heap snapshot               |
 
-## What happens
-
-`/data` simulates a pg/Kysely query returning ~6 000 rows. This stands in for a real database — no external DB required.
-
-With Sentry + `setupFastifyErrorHandler`, memory grows steadily under sustained keep-alive load.
-
-### Retention chain (from memlab)
-
-```
-TCPSocketWrap (alive — HTTP keep-alive)
-  → Socket → _httpMessage → ServerResponse [23.6 MB]
-    → _events.close → [contextWrapper]        ← added by Sentry/OTel
-      → context → callback chain
-        → fulfilled → Promise → PromiseReaction
-          → Generator (suspended async function) [23.6 MB]
-            → parameters_and_registers          ← local variables (query results)
-```
-
-Sentry's OTel HTTP instrumentation binds a `contextWrapper` to the `close` event on `ServerResponse`. With HTTP/1.1 keep-alive, the socket outlives individual responses, keeping the entire async context — including large query result arrays held in generator locals — pinned until the socket finally closes.
+`/data` simulates a pg/Kysely query returning ~6 000 rows. This mimics a database call.
