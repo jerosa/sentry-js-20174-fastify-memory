@@ -1,0 +1,22 @@
+{
+  "name": "20174-fastify-memory",
+  "version": "1.0.0",
+  "description": "Reproduction for https://github.com/getsentry/sentry-javascript/issues/20174",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "server": "npm run build && node --expose-gc dist/index.js",
+    "loadtest": "npm run build && node dist/loadtest.js",
+    "snapshot": "curl -s http://localhost:3000/snapshot | jq .",
+    "memory": "curl -s http://localhost:3000/memory | jq .",
+    "gc": "curl -s http://localhost:3000/gc | jq ."
+  },
+  "dependencies": {
+    "@sentry/node": "10.47.0",
+    "fastify": "5.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.3"
+  }
+}
